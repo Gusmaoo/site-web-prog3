@@ -15,11 +15,13 @@ CREATE TABLE IF NOT EXISTS usuarios (
   matricula TEXT NOT NULL UNIQUE,
   email TEXT NOT NULL UNIQUE,
   senha TEXT NOT NULL,
-  tipo TEXT NOT NULL DEFAULT 'aluno' CHECK (tipo IN ('aluno','professor','admin')),
+  tipo TEXT NOT NULL DEFAULT 'aluno' CHECK (tipo IN ('aluno','professor','coordenador','admin')),
   telefone TEXT DEFAULT '',
   curso TEXT DEFAULT 'Ensino Médio',
   turma TEXT DEFAULT '',
   disciplina TEXT DEFAULT '',
+  total_aulas INTEGER,
+  foto TEXT,
   criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   atualizado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -111,3 +113,49 @@ BEGIN
   UPDATE emails_cadastrados SET nome = NEW.nome, tipo = NEW.tipo
   WHERE lower(email) = lower(NEW.email);
 END;
+
+-- Pedidos de abono de falta enviados pelo aluno e avaliados pela coordenação.
+CREATE TABLE IF NOT EXISTS abonos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  aluno_id INTEGER NOT NULL,
+  disciplina TEXT NOT NULL,
+  data_falta TEXT NOT NULL,
+  data_falta_fim TEXT,
+  quantidade INTEGER NOT NULL DEFAULT 1 CHECK (quantidade >= 1),
+  motivo TEXT NOT NULL,
+  foto BLOB,
+  foto_tipo TEXT,
+  status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente','aprovado','recusado')),
+  resposta TEXT,
+  coordenador_id INTEGER,
+  criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  avaliado_em TEXT,
+  FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+  FOREIGN KEY (coordenador_id) REFERENCES usuarios(id) ON DELETE SET NULL
+);
+
+-- Faltas lançadas na chamada, por dia. O total acumulado continua em faltas.
+CREATE TABLE IF NOT EXISTS chamadas (
+  aluno_id INTEGER NOT NULL,
+  professor_id INTEGER,
+  disciplina TEXT NOT NULL,
+  data TEXT NOT NULL,
+  quantidade INTEGER NOT NULL CHECK (quantidade >= 0),
+  observacao TEXT,
+  observacao_geral TEXT,
+  PRIMARY KEY (aluno_id, disciplina, data),
+  FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+  FOREIGN KEY (professor_id) REFERENCES usuarios(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS notificacoes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  usuario_id INTEGER NOT NULL,
+  titulo TEXT NOT NULL,
+  mensagem TEXT NOT NULL,
+  lida INTEGER NOT NULL DEFAULT 0,
+  criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_notif_usuario ON notificacoes(usuario_id);

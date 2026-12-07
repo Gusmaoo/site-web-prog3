@@ -1,17 +1,18 @@
+// Consulta de alunos por professores e coordenação.
 const express = require('express');
-const { get, run } = require('../db/database');
+const { get, query } = require('../db/database');
+const { only, fail, frequencias } = require('./comum');
 const router = express.Router();
-const auth = require('./auth');
-function userId(req) { const t = req.headers.authorization?.replace('Bearer ', ''); return t && auth.sessions.get(t); }
 
-router.put('/perfil', (req, res) => {
-  const id = userId(req); if (!id) return res.status(401).json({ erro: 'Não autenticado.' });
-  const atual = get('SELECT * FROM usuarios WHERE id = ?', [id]);
-  if (!atual) return res.status(404).json({ erro: 'Usuário não encontrado.' });
-  const { nome = atual.nome, telefone = atual.telefone, curso = atual.curso, turma = atual.turma } = req.body;
-  run('UPDATE usuarios SET nome = ?, telefone = ?, curso = ?, turma = ?, atualizado_em = CURRENT_TIMESTAMP WHERE id = ?', [nome, telefone, curso, turma, id]);
-  const user = get('SELECT id,nome,matricula,email,tipo,telefone,curso,turma,criado_em,atualizado_em FROM usuarios WHERE id = ?', [id]);
-  res.json({ usuario: user, mensagem: 'Dados pessoais atualizados.' });
+router.get('/', only('professor', 'coordenador'), (req, res) => {
+  res.json(query("SELECT id,nome,matricula,email,curso,turma FROM usuarios WHERE tipo='aluno' ORDER BY nome"));
+});
+
+router.get('/:id/resumo', only('professor', 'coordenador'), (req, res) => {
+  const aluno = get("SELECT id,nome,matricula,email,curso,turma FROM usuarios WHERE id=? AND tipo='aluno'", [req.params.id]);
+  if (!aluno) fail(404, 'Aluno não encontrado.');
+  const notas = query('SELECT id,disciplina,etapa,nota FROM notas WHERE aluno_id=? ORDER BY disciplina,etapa', [aluno.id]);
+  res.json({ aluno, notas, faltas: frequencias(aluno.id) });
 });
 
 module.exports = router;

@@ -3,13 +3,14 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Portal Escolar Acadêmico</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" role="status"></div>
 <section id="auth" class="auth-screen">
   <div class="auth-card">
     <div class="brand"><div class="logo">PE</div><div><b>Portal Escolar</b><small>Área Acadêmica</small></div></div>
     <div class="role-tabs">
       <button class="role active" data-role="aluno">🎓 Aluno</button>
       <button class="role" data-role="professor">👨‍🏫 Professor</button>
+      <button class="role" data-role="coordenador">🗂️ Coordenação</button>
     </div>
     <div class="login-copy">
       <span id="roleIcon">🎓</span><h1 id="loginTitle">Acesso do aluno</h1>
@@ -24,16 +25,18 @@
         <input id="loginSenha" type="password" required autocomplete="current-password" placeholder="••••••••">
       </label>
       <button class="primary full">Entrar no portal</button>
+      <button type="button" id="demoFill" class="secondary full">Preencher acesso de demonstração</button>
     </form>
     <div class="auth-links"><button id="registerLink" class="link-btn">Cadastrar novo aluno</button><button id="forgotLink" class="link-btn">Esqueci minha senha</button></div>
-    <div class="demo"><b>Demo:</b> aluno@escola.com / 123456 &nbsp;|&nbsp; professor@escola.com / 123456</div>
     <div class="login-note">O sistema identifica o perfil pelo tipo de acesso. Alunos não têm acesso às funções de lançamento de notas e frequência.</div>
   </div>
 </section>
 
 <section id="registerModal" class="modal hidden"><div class="modal-card"><button class="modal-close" data-close="registerModal">×</button><h2>Cadastrar aluno</h2><p>Crie um acesso individual com e-mail e senha.</p><form id="registerForm"><label>Nome completo<input name="nome" required></label><label>Matrícula<input name="matricula" required></label><label>E-mail discente<input name="email" type="email" required></label><div class="two"><label>Curso<input name="curso" value="Ensino Médio"></label><label>Turma<input name="turma" placeholder="Ex.: 2°C"></label></div><label>Senha<input name="senha" type="password" minlength="6" required></label><label>Confirmar senha<input name="confirmarSenha" type="password" minlength="6" required></label><button class="primary full">Cadastrar aluno</button></form></div></section>
 
-<section id="registerProfessorModal" class="modal hidden"><div class="modal-card"><button class="modal-close" data-close="registerProfessorModal">×</button><h2>Cadastrar professor</h2><p>Crie um acesso exclusivo para este professor. O e-mail e a senha serão individuais.</p><form id="registerProfessorForm"><label>Nome completo<input name="nome" required autocomplete="name"></label><label>Matrícula funcional<input name="matricula" required placeholder="Ex.: PROF003"></label><label>E-mail institucional<input name="email" type="email" required placeholder="professor@escola.com" autocomplete="email"></label><label>Telefone <small>(opcional)</small><input name="telefone" placeholder="(00) 00000-0000"></label><label>Disciplina que leciona<select name="disciplina" required><option value="">Selecione a disciplina</option><option>Programação</option><option>Desenvolvimento Web</option><option>Matemática</option><option>Português</option><option>Inglês</option><option>Biologia</option><option>Química</option><option>Física</option><option>História</option><option>Geografia</option><option>Educação Física</option><option>Outra</option></select></label><label>Senha<input name="senha" type="password" minlength="6" required autocomplete="new-password"></label><label>Confirmar senha<input name="confirmarSenha" type="password" minlength="6" required autocomplete="new-password"></label><button class="primary full">Cadastrar professor</button></form></div></section>
+<section id="registerProfessorModal" class="modal hidden"><div class="modal-card"><button class="modal-close" data-close="registerProfessorModal">×</button><h2>Cadastrar professor</h2><p>Crie um acesso exclusivo para este professor. O e-mail e a senha serão individuais.</p><form id="registerProfessorForm"><label>Nome completo<input name="nome" required autocomplete="name"></label><label>Matrícula funcional<input name="matricula" required placeholder="Ex.: PROF003"></label><label>E-mail institucional<input name="email" type="email" required placeholder="professor@escola.com" autocomplete="email"></label><label>Telefone <small>(opcional)</small><input name="telefone" placeholder="(00) 00000-0000"></label><label>Disciplina que leciona<select name="disciplina" required><option value="">Selecione a disciplina</option><option>Programação</option><option>Desenvolvimento Web</option><option>Matemática</option><option>Português</option><option>Inglês</option><option>Biologia</option><option>Química</option><option>Física</option><option>História</option><option>Geografia</option><option>Educação Física</option><option>Outra</option></select></label><label>Aulas totais no ano<input name="total_aulas" type="number" min="1" max="2000" required placeholder="Ex.: 80"></label><label>Senha<input name="senha" type="password" minlength="6" required autocomplete="new-password"></label><label>Confirmar senha<input name="confirmarSenha" type="password" minlength="6" required autocomplete="new-password"></label><button class="primary full">Cadastrar professor</button></form></div></section>
+
+<section id="registerCoordinatorModal" class="modal hidden"><div class="modal-card"><button class="modal-close" data-close="registerCoordinatorModal">×</button><h2>Cadastrar coordenador</h2><p>Acesso da coordenação: aulas, notas, presenças e abonos de falta.</p><form id="registerCoordinatorForm"><label>Nome completo<input name="nome" required autocomplete="name"></label><label>Matrícula funcional<input name="matricula" required></label><label>E-mail institucional<input name="email" type="email" required autocomplete="email"></label><label>Telefone <small>(opcional)</small><input name="telefone"></label><label>Senha<input name="senha" type="password" minlength="6" required autocomplete="new-password"></label><label>Confirmar senha<input name="confirmarSenha" type="password" minlength="6" required autocomplete="new-password"></label><button class="primary full">Cadastrar coordenador</button></form></div></section>
 
 <section id="forgotModal" class="modal hidden"><div class="modal-card"><button class="modal-close" data-close="forgotModal">×</button><h2>Recuperar senha</h2><p>Disponível para acesso docente. Informe o e-mail do professor.</p><form id="forgotForm"><label>E-mail docente<input name="email" type="email" required placeholder="professor@escola.com"></label><button class="primary full">Enviar recuperação por e-mail</button></form></div></section>
 
@@ -47,7 +50,7 @@
   </aside>
   <main>
     <header><div><small id="systemLabel">PORTAL ACADÊMICO</small><h2 id="pageTitle">Visão geral</h2></div>
-      <div class="user"><span id="userName">Usuário</span><div class="avatar" id="avatar">U</div></div>
+      <div class="user"><span id="userName">Usuário</span><button type="button" class="avatar" id="avatar" aria-label="Minha conta">U</button></div>
     </header>
     <div id="content" class="content"></div>
   </main>

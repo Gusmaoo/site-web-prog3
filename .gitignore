@@ -28,3 +28,6 @@ desktop.ini
 # Temporários
 *.tmp
 *.bak
+
+# Estado local de ferramentas
+.omc/

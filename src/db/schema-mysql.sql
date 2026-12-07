@@ -17,11 +17,13 @@ CREATE TABLE IF NOT EXISTS usuarios (
   matricula VARCHAR(30) NOT NULL UNIQUE,
   email VARCHAR(150) NOT NULL UNIQUE,
   senha VARCHAR(255) NOT NULL,
-  tipo ENUM('aluno','professor','admin') NOT NULL DEFAULT 'aluno',
+  tipo ENUM('aluno','professor','coordenador','admin') NOT NULL DEFAULT 'aluno',
   telefone VARCHAR(20) DEFAULT '',
   curso VARCHAR(100) DEFAULT 'Ensino Médio',
   turma VARCHAR(30) DEFAULT '',
   disciplina VARCHAR(100) DEFAULT '',
+  total_aulas INT,
+  foto MEDIUMTEXT,
   criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
@@ -84,13 +86,56 @@ CREATE TABLE IF NOT EXISTS recuperacao_senha (
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS abonos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  aluno_id INT NOT NULL,
+  disciplina VARCHAR(100) NOT NULL,
+  data_falta DATE NOT NULL,
+  data_falta_fim DATE,
+  quantidade INT NOT NULL DEFAULT 1 CHECK (quantidade >= 1),
+  motivo TEXT NOT NULL,
+  foto MEDIUMBLOB,
+  foto_tipo VARCHAR(30),
+  status ENUM('pendente','aprovado','recusado') NOT NULL DEFAULT 'pendente',
+  resposta TEXT,
+  coordenador_id INT,
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  avaliado_em TIMESTAMP NULL,
+  FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+  FOREIGN KEY (coordenador_id) REFERENCES usuarios(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS chamadas (
+  aluno_id INT NOT NULL,
+  professor_id INT,
+  disciplina VARCHAR(100) NOT NULL,
+  data DATE NOT NULL,
+  quantidade INT NOT NULL CHECK (quantidade >= 0),
+  observacao VARCHAR(300),
+  observacao_geral VARCHAR(300),
+  PRIMARY KEY (aluno_id, disciplina, data),
+  FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+  FOREIGN KEY (professor_id) REFERENCES usuarios(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS notificacoes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT NOT NULL,
+  titulo VARCHAR(150) NOT NULL,
+  mensagem TEXT NOT NULL,
+  lida TINYINT NOT NULL DEFAULT 0,
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+  INDEX idx_notif_usuario (usuario_id)
+) ENGINE=InnoDB;
+
 -- Registro de todos os e-mails cadastrados no sistema.
 CREATE TABLE IF NOT EXISTS emails_cadastrados (
   id INT AUTO_INCREMENT PRIMARY KEY,
   email VARCHAR(150) NOT NULL UNIQUE,
   usuario_id INT NULL,
   nome VARCHAR(120) NOT NULL DEFAULT '',
-  tipo ENUM('aluno','professor','admin') NOT NULL DEFAULT 'aluno',
+  tipo ENUM('aluno','professor','coordenador','admin') NOT NULL DEFAULT 'aluno',
   cadastrado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL,
   INDEX idx_emails_tipo (tipo)

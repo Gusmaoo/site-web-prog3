@@ -29,6 +29,8 @@ async function seed(){
  } else {
   run("UPDATE usuarios SET disciplina='Matemática' WHERE id=? AND (disciplina IS NULL OR disciplina='')",[prof2.id]);
  }
+ if(!get("SELECT id FROM usuarios WHERE tipo='coordenador' OR lower(email)='coordenador@escola.com'"))
+  run(`INSERT INTO usuarios(nome,matricula,email,senha,tipo,telefone,curso) VALUES(?,?,?,?,?,?,?)`,['Roberta Nunes Prado','COORD001','coordenador@escola.com',senha,'coordenador','(85) 96666-0004','']);
  const alunosDemo=[
   ['Ana Souza','2026002','ana.souza@escola.com','Aluno2026@02','2°C'],['Bruno Lima','2026003','bruno.lima@escola.com','Aluno2026@03','2°C'],
   ['Carlos Santos','2026004','carlos.santos@escola.com','Aluno2026@04','2°C'],['Daniela Alves','2026005','daniela.alves@escola.com','Aluno2026@05','2°C'],
@@ -66,6 +68,9 @@ async function seed(){
    if(!get('SELECT id FROM disponibilidades WHERE professor_id=? AND data=? AND hora_inicio=?',[s[0],s[1],s[2]]))
      run('INSERT INTO disponibilidades(professor_id,data,hora_inicio,hora_fim,local) VALUES(?,?,?,?,?)',s);
  }
+ // Professores sem total de aulas herdam o que já vinha sendo lançado (padrão: 40).
+ run(`UPDATE usuarios SET total_aulas=COALESCE((SELECT MAX(total_aulas) FROM faltas f WHERE f.disciplina=usuarios.disciplina),40)
+   WHERE tipo='professor' AND total_aulas IS NULL`);
  save();
 }
 if(require.main===module) seed().then(()=>console.log('Dados de demonstração conferidos.'));

@@ -38,13 +38,46 @@ function migrar() {
   if (!colunasUsuarios.some(c => c.name === 'disciplina')) {
     db.run("ALTER TABLE usuarios ADD COLUMN disciplina TEXT DEFAULT ''");
   }
+  if (!colunasUsuarios.some(c => c.name === 'total_aulas')) db.run('ALTER TABLE usuarios ADD COLUMN total_aulas INTEGER');
+  if (!colunasUsuarios.some(c => c.name === 'foto')) db.run('ALTER TABLE usuarios ADD COLUMN foto TEXT');
+  migrarTiposDeUsuario();
+  if (!query('PRAGMA table_info(chamadas)').some(c => c.name === 'observacao_geral')) db.run('ALTER TABLE chamadas ADD COLUMN observacao_geral TEXT');
   // E-mails de usuários criados antes da tabela emails_cadastrados.
   db.run(`INSERT OR IGNORE INTO emails_cadastrados(email, usuario_id, nome, tipo, cadastrado_em)
     SELECT lower(email), id, nome, tipo, criado_em FROM usuarios`);
 }
 
+// Bancos anteriores ao perfil "coordenador" têm um CHECK que o SQLite não altera:
+// a tabela é recriada com os mesmos dados.
+function migrarTiposDeUsuario() {
+  const { sql } = get("SELECT sql FROM sqlite_master WHERE type='table' AND name='usuarios'");
+  if (sql.includes("'coordenador'")) return;
+  const novoSql = sql.replace("'professor',", "'professor','coordenador',").replace(/CREATE TABLE\s+"?usuarios"?/, 'CREATE TABLE usuarios_novo');
+  db.run('PRAGMA foreign_keys = OFF');
+  db.run(`BEGIN; ${novoSql}; INSERT INTO usuarios_novo SELECT * FROM usuarios;
+    DROP TABLE usuarios; ALTER TABLE usuarios_novo RENAME TO usuarios; COMMIT;`);
+  db.run(fs.readFileSync(SCHEMA_FILE, 'utf8')); // recria os triggers apagados junto com a tabela
+}
+
+// db.export() encerra a transação em andamento, então nada é gravado dentro dela.
+let emTransacao = false;
+function transaction(fn) {
+  db.run('BEGIN');
+  emTransacao = true;
+  try {
+    fn();
+    db.run('COMMIT');
+  } catch (error) {
+    db.run('ROLLBACK');
+    throw error;
+  } finally {
+    emTransacao = false;
+  }
+  save();
+}
+
 function save() {
-  if (!db) return;
+  if (!db || emTransacao) return;
   fs.writeFileSync(DB_FILE, Buffer.from(db.export()));
 }
 
@@ -73,4 +106,4 @@ function resetDb() {
   if (fs.existsSync(DB_FILE)) fs.unlinkSync(DB_FILE);
 }
 
-module.exports = { getDb, query, get, run, save, resetDb, DB_FILE };
+module.exports = { getDb, query, get, run, transaction, save, resetDb, DB_FILE };

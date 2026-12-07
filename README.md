@@ -1,6 +1,6 @@
 # Portal Escolar Acadêmico
 
-Versão de apresentação baseada no Portal Escolar original.
+Versão site do app mobile do Portal Escolar, com os mesmos recursos.
 
 ## Perfis de acesso
 
@@ -18,9 +18,17 @@ Versão de apresentação baseada no Portal Escolar original.
 - Painel com quantidade de alunos, horários e aulas extras.
 - Consulta dos alunos.
 - Lançamento e atualização de notas.
-- Lançamento e atualização de frequência.
+- Chamada diária por turma (faltas e observação).
 - Cadastro de horários disponíveis para aula extra.
 - Consulta das aulas extras agendadas pelos alunos.
+
+- Todos os perfis têm Notificações e Minha conta (foto, dados e senha).
+- O aluno pode pedir abono de faltas por período, com foto do comprovante.
+
+### Coordenação
+- Visão geral, aulas de todos os professores, notas e presenças dos alunos.
+- Aprovação ou recusa dos pedidos de abono.
+- Conta de demonstração: `coordenador@escola.com` / `123456`.
 
 ## Dados de demonstração
 
@@ -33,7 +41,7 @@ Professor:
 Professor adicional:
 `prof2@escola.com`
 
-Não há senha no fluxo de demonstração: o tipo de acesso selecionado determina se o e-mail deve ser discente ou docente.
+O botão **Preencher acesso de demonstração** preenche o e-mail e a senha do perfil selecionado.
 
 ## Como iniciar
 
@@ -86,7 +94,7 @@ Comandos:
 - `npm run seed` — confere/insere os dados de demonstração
 - `npm run reset` — apaga o banco (recriado no próximo `npm start`)
 
-Tabelas: `usuarios`, `notas`, `faltas`, `disponibilidades`, `agendamentos`, `recuperacao_senha` e `emails_cadastrados`.
+Tabelas: `usuarios`, `notas`, `faltas`, `disponibilidades`, `agendamentos`, `recuperacao_senha`, `emails_cadastrados`, `abonos`, `chamadas` e `notificacoes`.
 Ao mudar uma tabela, altere os dois schemas; se a mudança precisar valer para bancos já existentes, adicione-a em `migrar()` no `database.js`.
 
 ### E-mails cadastrados

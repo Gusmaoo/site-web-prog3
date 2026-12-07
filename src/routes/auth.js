@@ -6,6 +6,9 @@ const nodemailer = require('nodemailer');
 
 const router = express.Router();
 const sessions = new Map();
+router.sessions = sessions;
+module.exports = router;
+const { fail, text, lerTotalAulas, notificar, notificarTodos } = require('./comum');
 
 function normalizeEmail(email) { return String(email || '').trim().toLowerCase(); }
 function makeToken() { return crypto.randomBytes(32).toString('hex'); }
@@ -20,16 +23,14 @@ router.post('/login', (req, res) => {
   const senha = String(req.body.senha || '');
   const tipo = String(req.body.tipo || '').toLowerCase();
 
-  if (!email || !senha || !['aluno', 'professor'].includes(tipo)) {
+  if (!email || !senha || !['aluno', 'professor', 'coordenador'].includes(tipo)) {
     return res.status(400).json({ erro: 'Informe o e-mail e o tipo de acesso.' });
   }
 
   const user = get('SELECT * FROM usuarios WHERE lower(email) = ? AND tipo = ?', [email, tipo]);
   if (!user || !bcrypt.compareSync(senha, user.senha)) {
     return res.status(401).json({
-      erro: tipo === 'aluno'
-        ? 'E-mail discente não encontrado.'
-        : 'E-mail docente não encontrado.'
+      erro: 'E-mail ou senha inválidos.'
     });
   }
 
@@ -40,62 +41,41 @@ router.post('/login', (req, res) => {
 
 
 
-router.post('/cadastro-aluno', (req, res) => {
-  const nome = String(req.body.nome || '').trim();
-  const email = normalizeEmail(req.body.email);
-  const senha = String(req.body.senha || '');
-  const confirmar = String(req.body.confirmarSenha || '');
-  const matricula = String(req.body.matricula || '').trim();
-  const curso = String(req.body.curso || 'Ensino Médio').trim();
-  const turma = String(req.body.turma || '').trim();
-  if (!nome || !email || !senha || !matricula) return res.status(400).json({ erro: 'Preencha nome, matrícula, e-mail e senha.' });
-  if (senha.length < 6) return res.status(400).json({ erro: 'A senha deve ter pelo menos 6 caracteres.' });
-  if (senha !== confirmar) return res.status(400).json({ erro: 'As senhas não conferem.' });
-  if (get('SELECT id FROM usuarios WHERE lower(email)=?', [email])) return res.status(409).json({ erro: 'Este e-mail já está cadastrado.' });
-  if (get('SELECT id FROM usuarios WHERE matricula=?', [matricula])) return res.status(409).json({ erro: 'Esta matrícula já está cadastrada.' });
-  const id = run(`INSERT INTO usuarios(nome,matricula,email,senha,tipo,curso,turma) VALUES(?,?,?,?,?,?,?)`, [nome, matricula, email, bcrypt.hashSync(senha, 10), 'aluno', curso, turma]);
-  res.status(201).json({ usuario: publicUser(get('SELECT * FROM usuarios WHERE id=?', [id])), mensagem: 'Aluno cadastrado com sucesso.' });
-});
+function cadastrar(tipo, body) {
+  const nome = text(body.nome);
+  const matricula = text(body.matricula);
+  const email = normalizeEmail(body.email);
+  const senha = String(body.senha || '');
 
-router.post('/cadastro-professor', (req, res) => {
-  const nome = String(req.body.nome || '').trim();
-  const email = normalizeEmail(req.body.email);
-  const senha = String(req.body.senha || '');
-  const confirmar = String(req.body.confirmarSenha || '');
-  const matricula = String(req.body.matricula || '').trim();
-  const telefone = String(req.body.telefone || '').trim();
-  const disciplina = String(req.body.disciplina || '').trim();
+  if (!nome || !matricula || !email || !senha) fail(400, 'Preencha nome, matrícula, e-mail e senha.');
+  if (!/^\S+@\S+\.\S+$/.test(email)) fail(400, 'Informe um e-mail válido.');
+  if (senha.length < 6) fail(400, 'A senha deve ter pelo menos 6 caracteres.');
+  if (senha !== String(body.confirmarSenha || '')) fail(400, 'As senhas não conferem.');
 
-  if (!nome || !email || !senha || !matricula || !disciplina) {
-    return res.status(400).json({ erro: 'Preencha nome, matrícula, e-mail, disciplina e senha.' });
-  }
-  if (!email.includes('@')) {
-    return res.status(400).json({ erro: 'Informe um e-mail válido.' });
-  }
-  if (senha.length < 6) {
-    return res.status(400).json({ erro: 'A senha deve ter pelo menos 6 caracteres.' });
-  }
-  if (senha !== confirmar) {
-    return res.status(400).json({ erro: 'As senhas não conferem.' });
-  }
-  if (get('SELECT id FROM usuarios WHERE lower(email)=?', [email])) {
-    return res.status(409).json({ erro: 'Este e-mail já está cadastrado.' });
-  }
-  if (get('SELECT id FROM usuarios WHERE matricula=?', [matricula])) {
-    return res.status(409).json({ erro: 'Esta matrícula já está cadastrada.' });
-  }
+  const disciplina = tipo === 'professor' ? text(body.disciplina) : '';
+  if (tipo === 'professor' && !disciplina) fail(400, 'Informe a disciplina.');
+  const totalAulas = tipo === 'professor' ? lerTotalAulas(body.total_aulas) : null;
+
+  if (get('SELECT id FROM usuarios WHERE lower(email)=?', [email])) fail(409, 'Este e-mail já está cadastrado.');
+  if (get('SELECT id FROM usuarios WHERE matricula=?', [matricula])) fail(409, 'Esta matrícula já está cadastrada.');
 
   const id = run(
-    `INSERT INTO usuarios(nome,matricula,email,senha,tipo,telefone,curso,turma,disciplina)
-     VALUES(?,?,?,?,?,?,?,?,?)`,
-    [nome, matricula, email, bcrypt.hashSync(senha, 10), 'professor', telefone, '', '', disciplina]
+    `INSERT INTO usuarios(nome,matricula,email,senha,tipo,telefone,curso,turma,disciplina,total_aulas)
+     VALUES(?,?,?,?,?,?,?,?,?,?)`,
+    [nome, matricula, email, bcrypt.hashSync(senha, 10), tipo,
+      tipo === 'aluno' ? '' : text(body.telefone),
+      tipo === 'aluno' ? text(body.curso) || 'Ensino Médio' : '',
+      tipo === 'aluno' ? text(body.turma) : '',
+      disciplina, totalAulas]
   );
+  notificarTodos('coordenador', 'Nova conta criada', `${nome} (${tipo}) se cadastrou no portal.`);
+  notificar(id, 'Conta criada', `Boas-vindas ao Portal Escolar, ${nome}!`);
+  return publicUser(get('SELECT * FROM usuarios WHERE id=?', [id]));
+}
 
-  res.status(201).json({
-    usuario: publicUser(get('SELECT * FROM usuarios WHERE id=?', [id])),
-    mensagem: 'Professor cadastrado com sucesso. Agora entre com seu e-mail e senha.'
-  });
-});
+for (const tipo of ['aluno', 'professor', 'coordenador']) {
+  router.post(`/cadastro-${tipo}`, (req, res) => res.status(201).json({ usuario: cadastrar(tipo, req.body) }));
+}
 
 router.post('/esqueci-senha', async (req, res) => {
   const email = normalizeEmail(req.body.email);
@@ -141,6 +121,3 @@ router.post('/logout', (req, res) => {
   if (token) sessions.delete(token);
   res.json({ ok: true });
 });
-
-router.sessions = sessions;
-module.exports = router;
